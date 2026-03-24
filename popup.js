@@ -146,7 +146,9 @@ function extractPageData() {
 
   const addColor = (map, val) => {
     if (!val || val === 'transparent' || val === 'rgba(0, 0, 0, 0)') return;
-    map[val] = (map[val] || 0) + 1;
+    const hex = toHex(val);
+    if (!hex) return;
+    map[hex] = (map[hex] || 0) + 1;
   };
 
   const fontFamilyMap = {},
@@ -195,15 +197,9 @@ function extractPageData() {
   return {
     url: window.location.href,
     title: document.title,
-    colors: top(colorMap, 12)
-      .map(([rgb, c]) => ({ hex: toHex(rgb), rgb, count: c }))
-      .filter((c) => c.hex),
-    backgrounds: top(bgMap, 12)
-      .map(([rgb, c]) => ({ hex: toHex(rgb), rgb, count: c }))
-      .filter((c) => c.hex),
-    borders: top(borderMap, 8)
-      .map(([rgb, c]) => ({ hex: toHex(rgb), rgb, count: c }))
-      .filter((c) => c.hex),
+    colors: top(colorMap, 12).map(([hex, count]) => ({ hex, count })),
+    backgrounds: top(bgMap, 12).map(([hex, count]) => ({ hex, count })),
+    borders: top(borderMap, 8).map(([hex, count]) => ({ hex, count })),
     fonts: {
       families: top(fontFamilyMap, 6).map(([family, count]) => ({
         family,
