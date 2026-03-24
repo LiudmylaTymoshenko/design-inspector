@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Design Inspector</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=JetBrains+Mono:wght@400;600&display=swap');
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0d0d0f;
+        --surface: #161618;
+        --surface2: #1e1e21;
+        --border: #2a2a2e;
+        --accent: #7c6ff7;
+        --accent2: #f06292;
+        --text: #e8e8f0;
+        --muted: #6b6b7a;
+        --mono: 'JetBrains Mono', monospace;
+        --sans: 'Syne', sans-serif;
+      }
+
+      body {
+        width: 420px;
+        max-height: 600px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 13px;
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px 12px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .logo {
+        width: 24px;
+        height: 24px;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+      }
+      .header h1 {
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: -0.3px;
+      }
+      .page-title {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--muted);
+        max-width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .scan-btn {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        padding: 6px 12px;
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.15s;
+      }
+      .scan-btn:hover {
+        opacity: 0.85;
+      }
+      .scan-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .tabs {
+        display: flex;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .tabs::-webkit-scrollbar {
+        display: none;
+      }
+      .tab {
+        padding: 9px 14px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--muted);
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        white-space: nowrap;
+        transition:
+          color 0.15s,
+          border-color 0.15s;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+      }
+      .tab:hover {
+        color: var(--text);
+      }
+      .tab.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+      }
+
+      /* CONTENT */
+      .content {
+        overflow-y: auto;
+        max-height: 490px;
+        padding: 14px 16px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+      }
+
+      .panel {
+        display: none;
+      }
+      .panel.active {
+        display: block;
+      }
+
+      .section {
+        margin-bottom: 20px;
+      }
+      .section-label {
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+
+      .color-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 6px;
+      }
+      .color-swatch {
+        position: relative;
+        cursor: pointer;
+      }
+      .swatch-box {
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: transform 0.12s;
+      }
+      .color-swatch:hover .swatch-box {
+        transform: scale(1.1);
+      }
+      .swatch-hex {
+        font-family: var(--mono);
+        font-size: 8px;
+        color: var(--muted);
+        text-align: center;
+        margin-top: 3px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .copied-toast {
+        position: fixed;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--accent);
+        color: white;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+        z-index: 999;
+      }
+      .copied-toast.show {
+        opacity: 1;
+      }
+
+      .font-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .font-row {
+        background: var(--surface2);
+        border-radius: 8px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .font-name {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .font-count {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--muted);
+        background: var(--border);
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+
+      .size-scale {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .size-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .size-label {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--accent);
+        min-width: 36px;
+      }
+      .size-bar-wrap {
+        flex: 1;
+        height: 6px;
+        background: var(--surface2);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .size-bar {
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent), var(--accent2));
+        border-radius: 3px;
+      }
+      .size-tag {
+        font-family: var(--mono);
+        font-size: 9px;
+        color: var(--muted);
+        min-width: 50px;
+        text-align: right;
+      }
+
+      /* WEIGHTS */
+      .weight-grid {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .weight-chip {
+        background: var(--surface2);
+        border-radius: 6px;
+        padding: 6px 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .weight-val {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+      .weight-name {
+        font-size: 9px;
+        color: var(--muted);
+        margin-top: 1px;
+      }
+
+      /* SPACING */
+      .spacing-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .spacing-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .sp-val {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--accent2);
+        min-width: 36px;
+      }
+      .sp-bar-wrap {
+        flex: 1;
+        height: 8px;
+        background: var(--surface2);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .sp-bar {
+        height: 100%;
+        background: var(--accent2);
+        border-radius: 4px;
+        opacity: 0.7;
+      }
+
+      .radius-grid {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .radius-chip {
+        background: var(--surface2);
+        border-radius: 6px;
+        padding: 8px 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      .radius-preview {
+        width: 32px;
+        height: 32px;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        opacity: 0.7;
+      }
+      .radius-label {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--muted);
+      }
+
+      .empty {
+        text-align: center;
+        color: var(--muted);
+        padding: 40px 0;
+        font-size: 12px;
+      }
+      .empty .icon {
+        font-size: 28px;
+        margin-bottom: 8px;
+      }
+      .wl {
+        font-family: var(--mono);
+        font-size: 9px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-left">
+        <div class="logo">✦</div>
+        <div>
+          <h1>Design Inspector</h1>
+          <div class="page-title" id="pageTitle">—</div>
+        </div>
+      </div>
+      <button class="scan-btn" id="scanBtn">Scan Page</button>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="colors">Colors</div>
+      <div class="tab" data-tab="fonts">Typography</div>
+      <div class="tab" data-tab="spacing">Spacing</div>
+    </div>
+
+    <div class="content">
+      <div class="panel active" id="panel-colors">
+        <div class="empty" id="colors-empty">
+          Click "Scan Page" to extract design tokens
+        </div>
+        <div id="colors-content" style="display: none">
+          <div class="section">
+            <div class="section-label">Text Colors</div>
+            <div class="color-grid" id="textColors"></div>
+          </div>
+          <div class="section">
+            <div class="section-label">Backgrounds</div>
+            <div class="color-grid" id="bgColors"></div>
+          </div>
+          <div class="section">
+            <div class="section-label">Borders</div>
+            <div class="color-grid" id="borderColors"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-fonts">
+        <div class="empty" id="fonts-empty">
+          Click "Scan Page" to extract typography
+        </div>
+        <div id="fonts-content" style="display: none">
+          <div class="section">
+            <div class="section-label">Font Families</div>
+            <div class="font-list" id="fontFamilies"></div>
+          </div>
+          <div class="section">
+            <div class="section-label">Size Scale</div>
+            <div class="size-scale" id="fontSizes"></div>
+          </div>
+          <div class="section">
+            <div class="section-label">Font Weights</div>
+            <div class="weight-grid" id="fontWeights"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-spacing">
+        <div class="empty" id="spacing-empty">
+          Click "Scan Page" to extract spacing
+        </div>
+        <div id="spacing-content" style="display: none">
+          <div class="section">
+            <div class="section-label">Common Spacing Values (px)</div>
+            <div class="spacing-list" id="spacingList"></div>
+          </div>
+          <div class="section">
+            <div class="section-label">Border Radii</div>
+            <div class="radius-grid" id="radiusList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="copied-toast" id="toast">Copied!</div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
